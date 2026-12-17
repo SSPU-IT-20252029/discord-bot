@@ -62,10 +62,16 @@ pub async fn verify_code(
 
     ctx.defer_ephemeral().await?;
 
-    match verification_service.verify_code(guild_id, user_id, &code).await {
+    match verification_service
+        .verify_code(guild_id, user_id, &code)
+        .await
+    {
         Ok(assigned_roles) => {
             if assigned_roles.is_empty() {
-                ctx.say("✅ E-mail ověřen, ale nebyly přiřazeny žádné role (žádné pravidlo nepasovalo)").await?;
+                ctx.say(
+                    "✅ E-mail ověřen, ale nebyly přiřazeny žádné role (žádné pravidlo nepasovalo)",
+                )
+                .await?;
             } else {
                 let role_mentions: Vec<String> = assigned_roles
                     .iter()

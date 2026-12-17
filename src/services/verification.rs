@@ -41,7 +41,11 @@ impl VerificationService {
     }
 
     /// Najde pravidla pro daný e-mail
-    pub fn find_matching_rules<'a>(&self, config: &'a GuildConfig, email: &str) -> Vec<&'a RoleRule> {
+    pub fn find_matching_rules<'a>(
+        &self,
+        config: &'a GuildConfig,
+        email: &str,
+    ) -> Vec<&'a RoleRule> {
         config
             .role_rules
             .iter()
@@ -77,12 +81,7 @@ impl VerificationService {
         }
 
         // Kontrola existujícího pending
-        if self
-            .storage
-            .get_pending(user_id, guild_id)
-            .await
-            .is_some()
-        {
+        if self.storage.get_pending(user_id, guild_id).await.is_some() {
             anyhow::bail!("Ověření již probíhá, zkontrolujte e-mail");
         }
 
@@ -126,10 +125,15 @@ impl VerificationService {
             }
         } else {
             self.storage.remove_pending(user_id, guild_id).await;
-            anyhow::bail!("Server není nakonfigurován pro odesílání e-mailů (chybí Resend API klíč)");
+            anyhow::bail!(
+                "Server není nakonfigurován pro odesílání e-mailů (chybí Resend API klíč)"
+            );
         }
 
-        info!("Verification started for user {} in guild {} with email {}", user_id, guild_id, email);
+        info!(
+            "Verification started for user {} in guild {} with email {}",
+            user_id, guild_id, email
+        );
         Ok(())
     }
 
@@ -191,7 +195,10 @@ impl VerificationService {
                     warn!("Failed to assign role {}: {}", role_id, e);
                 } else {
                     assigned_roles.push(*role_id);
-                    info!("Assigned role {} to user {} (rule: {})", role_id, user_id, rule.name);
+                    info!(
+                        "Assigned role {} to user {} (rule: {})",
+                        role_id, user_id, rule.name
+                    );
                 }
             }
         }
@@ -209,7 +216,10 @@ impl VerificationService {
         // Smaž pending
         self.storage.remove_pending(user_id, guild_id).await;
 
-        info!("User {} verified successfully in guild {} with email {}", user_id, guild_id, pending.email);
+        info!(
+            "User {} verified successfully in guild {} with email {}",
+            user_id, guild_id, pending.email
+        );
         Ok(assigned_roles)
     }
 

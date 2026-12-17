@@ -59,7 +59,11 @@ async fn main() -> Result<()> {
             on_error: |err| Box::pin(on_error(err)),
             pre_command: |ctx| {
                 Box::pin(async move {
-                    info!("Executing command: {} by {}", ctx.command().qualified_name, ctx.author().name);
+                    info!(
+                        "Executing command: {} by {}",
+                        ctx.command().qualified_name,
+                        ctx.author().name
+                    );
                 })
             },
             post_command: |ctx| {
@@ -82,9 +86,12 @@ async fn main() -> Result<()> {
         .build();
 
     // Vytvoř klienta
-    let mut client = serenity::ClientBuilder::new(token, serenity::GatewayIntents::non_privileged() | serenity::GatewayIntents::GUILD_MEMBERS)
-        .framework(framework)
-        .await?;
+    let mut client = serenity::ClientBuilder::new(
+        token,
+        serenity::GatewayIntents::non_privileged() | serenity::GatewayIntents::GUILD_MEMBERS,
+    )
+    .framework(framework)
+    .await?;
 
     info!("Bot starting...");
     client.start().await?;

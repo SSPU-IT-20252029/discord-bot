@@ -20,11 +20,15 @@ impl Storage {
 
         // Vytvoř adresář pokud neexistuje
         if let Some(parent) = Path::new(&path).parent() {
-            tokio::fs::create_dir_all(parent).await.context("Failed to create data directory")?;
+            tokio::fs::create_dir_all(parent)
+                .await
+                .context("Failed to create data directory")?;
         }
 
         let data = if Path::new(&path).exists() {
-            let content = tokio::fs::read_to_string(&path).await.context("Failed to read data file")?;
+            let content = tokio::fs::read_to_string(&path)
+                .await
+                .context("Failed to read data file")?;
             serde_json::from_str(&content).context("Failed to parse data file")?
         } else {
             info!("Data file not found, creating new");
@@ -62,7 +66,9 @@ impl Storage {
     async fn save_to_file(data: &Arc<RwLock<BotData>>, path: &str) -> Result<()> {
         let data = data.read().await;
         let json = serde_json::to_string_pretty(&*data).context("Failed to serialize data")?;
-        tokio::fs::write(path, json).await.context("Failed to write data file")?;
+        tokio::fs::write(path, json)
+            .await
+            .context("Failed to write data file")?;
         Ok(())
     }
 
@@ -108,7 +114,8 @@ impl Storage {
 
     pub async fn remove_pending(&self, user_id: u64, guild_id: u64) {
         let mut data = self.data.write().await;
-        data.pending.retain(|p| !(p.user_id == user_id && p.guild_id == guild_id));
+        data.pending
+            .retain(|p| !(p.user_id == user_id && p.guild_id == guild_id));
     }
 
     pub async fn update_pending_attempts(&self, user_id: u64, guild_id: u64, attempts: u8) {
@@ -129,7 +136,10 @@ impl Storage {
         data.pending.retain(|p| p.expires_at > now);
         let after = data.pending.len();
         if before != after {
-            debug!("Cleaned up {} expired pending verifications", before - after);
+            debug!(
+                "Cleaned up {} expired pending verifications",
+                before - after
+            );
         }
     }
 
@@ -162,6 +172,9 @@ impl Storage {
 
     pub async fn pending_count(&self, guild_id: u64) -> usize {
         let data = self.data.read().await;
-        data.pending.iter().filter(|p| p.guild_id == guild_id).count()
+        data.pending
+            .iter()
+            .filter(|p| p.guild_id == guild_id)
+            .count()
     }
 }

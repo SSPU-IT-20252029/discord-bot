@@ -4,7 +4,12 @@ use poise::serenity_prelude as serenity;
 use tracing::info;
 
 /// Správa povolených domén
-#[poise::command(slash_command, guild_only, subcommands("domain_add", "domain_remove", "domain_list"), required_permissions = "ADMINISTRATOR")]
+#[poise::command(
+    slash_command,
+    guild_only,
+    subcommands("domain_add", "domain_remove", "domain_list"),
+    required_permissions = "ADMINISTRATOR"
+)]
 pub async fn domain(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
@@ -28,7 +33,8 @@ pub async fn domain_add(
 
     let domain = domain.to_lowercase();
     if config.allowed_domains.iter().any(|d| d == &domain) {
-        ctx.say(format!("❌ Doména `{}` je již povolená", domain)).await?;
+        ctx.say(format!("❌ Doména `{}` je již povolená", domain))
+            .await?;
         return Ok(());
     }
 
@@ -36,7 +42,8 @@ pub async fn domain_add(
     config.updated_at = chrono::Utc::now();
     storage.set_guild_config(config).await;
 
-    ctx.say(format!("✅ Doména `{}` byla přidána", domain)).await?;
+    ctx.say(format!("✅ Doména `{}` byla přidána", domain))
+        .await?;
     info!("Added domain {} to guild {}", domain, guild_id);
     Ok(())
 }
@@ -60,7 +67,8 @@ pub async fn domain_remove(
 
     let domain = domain.to_lowercase();
     if !config.allowed_domains.iter().any(|d| d == &domain) {
-        ctx.say(format!("❌ Doména `{}` není v seznamu", domain)).await?;
+        ctx.say(format!("❌ Doména `{}` není v seznamu", domain))
+            .await?;
         return Ok(());
     }
 
@@ -68,7 +76,8 @@ pub async fn domain_remove(
     config.updated_at = chrono::Utc::now();
     storage.set_guild_config(config).await;
 
-    ctx.say(format!("✅ Doména `{}` byla odebrána", domain)).await?;
+    ctx.say(format!("✅ Doména `{}` byla odebrána", domain))
+        .await?;
     info!("Removed domain {} from guild {}", domain, guild_id);
     Ok(())
 }
@@ -100,12 +109,18 @@ pub async fn domain_list(ctx: Context<'_>) -> Result<(), Error> {
         .collect::<Vec<_>>()
         .join("\n");
 
-    ctx.say(format!("📋 **Povolené domény:**\n{}", list)).await?;
+    ctx.say(format!("📋 **Povolené domény:**\n{}", list))
+        .await?;
     Ok(())
 }
 
 /// Správa pravidel pro role
-#[poise::command(slash_command, guild_only, subcommands("rule_add", "rule_remove", "rule_list", "rule_import"), required_permissions = "ADMINISTRATOR")]
+#[poise::command(
+    slash_command,
+    guild_only,
+    subcommands("rule_add", "rule_remove", "rule_list", "rule_import"),
+    required_permissions = "ADMINISTRATOR"
+)]
 pub async fn rule(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
@@ -137,7 +152,8 @@ pub async fn rule_add(
     let role_ids = match role_ids {
         Ok(ids) if !ids.is_empty() => ids,
         _ => {
-            ctx.say("❌ Neplatné role IDs (očekávána čísla oddělená čárkou)").await?;
+            ctx.say("❌ Neplatné role IDs (očekávána čísla oddělená čárkou)")
+                .await?;
             return Ok(());
         }
     };
@@ -146,8 +162,13 @@ pub async fn rule_add(
     let http = ctx.serenity_context().http.clone();
     let guild = serenity::GuildId::new(guild_id);
     for role_id in &role_ids {
-        if guild.role(&http, serenity::RoleId::new(*role_id)).await.is_err() {
-            ctx.say(format!("❌ Role `<@&{}>` neexistuje", role_id)).await?;
+        if guild
+            .role(&http, serenity::RoleId::new(*role_id))
+            .await
+            .is_err()
+        {
+            ctx.say(format!("❌ Role `<@&{}>` neexistuje", role_id))
+                .await?;
             return Ok(());
         }
     }
@@ -162,7 +183,8 @@ pub async fn rule_add(
 
     // Kontrola duplicity názvu
     if config.role_rules.iter().any(|r| r.name == name) {
-        ctx.say(format!("❌ Pravidlo s názvem `{}` již existuje", name)).await?;
+        ctx.say(format!("❌ Pravidlo s názvem `{}` již existuje", name))
+            .await?;
         return Ok(());
     }
 
@@ -203,7 +225,8 @@ pub async fn rule_remove(
     config.role_rules.retain(|r| r.name != name);
 
     if config.role_rules.len() == len_before {
-        ctx.say(format!("❌ Pravidlo `{}` nenalezeno", name)).await?;
+        ctx.say(format!("❌ Pravidlo `{}` nenalezeno", name))
+            .await?;
         return Ok(());
     }
 
@@ -318,8 +341,16 @@ pub async fn rule_import(
         let guild = serenity::GuildId::new(guild_id);
         let mut valid = true;
         for role_id in &role_ids {
-            if guild.role(&http, serenity::RoleId::new(*role_id)).await.is_err() {
-                errors.push(format!("Řádek {}: role `<@&{}>` neexistuje", i + 1, role_id));
+            if guild
+                .role(&http, serenity::RoleId::new(*role_id))
+                .await
+                .is_err()
+            {
+                errors.push(format!(
+                    "Řádek {}: role `<@&{}>` neexistuje",
+                    i + 1,
+                    role_id
+                ));
                 valid = false;
                 break;
             }
@@ -330,7 +361,11 @@ pub async fn rule_import(
 
         // Kontrola duplicity
         if config.role_rules.iter().any(|r| r.name == record.name) {
-            errors.push(format!("Řádek {}: pravidlo `{}` již existuje", i + 1, record.name));
+            errors.push(format!(
+                "Řádek {}: pravidlo `{}` již existuje",
+                i + 1,
+                record.name
+            ));
             continue;
         }
 
@@ -364,7 +399,12 @@ struct CsvRule {
 }
 
 /// Nastavení Resend API
-#[poise::command(slash_command, guild_only, subcommands("resend_set", "resend_show"), required_permissions = "ADMINISTRATOR")]
+#[poise::command(
+    slash_command,
+    guild_only,
+    subcommands("resend_set", "resend_show"),
+    required_permissions = "ADMINISTRATOR"
+)]
 pub async fn resend(_ctx: Context<'_>) -> Result<(), Error> {
     Ok(())
 }
@@ -421,7 +461,9 @@ pub async fn resend_show(ctx: Context<'_>) -> Result<(), Error> {
     ctx.say(format!(
         "**Resend nastavení:**\nAPI klíč: {}\nOdesílatelský e-mail: {}",
         api_key_status,
-        config.from_email.unwrap_or_else(|| "Nenastaven".to_string())
+        config
+            .from_email
+            .unwrap_or_else(|| "Nenastaven".to_string())
     ))
     .await?;
     Ok(())
@@ -464,7 +506,9 @@ pub async fn config_show(ctx: Context<'_>) -> Result<(), Error> {
         domains,
         rules_count,
         api_key_status,
-        config.from_email.unwrap_or_else(|| "Nenastaven".to_string()),
+        config
+            .from_email
+            .unwrap_or_else(|| "Nenastaven".to_string()),
         config.updated_at.format("%Y-%m-%d %H:%M UTC")
     ))
     .await?;

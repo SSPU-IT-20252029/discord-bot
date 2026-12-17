@@ -100,8 +100,8 @@ impl EmailService {
         let response_text = response.text().await.context("Failed to read response")?;
 
         if status.is_success() {
-            let resend_resp: ResendResponse = serde_json::from_str(&response_text)
-                .context("Failed to parse Resend response")?;
+            let resend_resp: ResendResponse =
+                serde_json::from_str(&response_text).context("Failed to parse Resend response")?;
             if let Some(id) = resend_resp.id {
                 info!("Email sent successfully, Resend ID: {}", id);
                 Ok(())

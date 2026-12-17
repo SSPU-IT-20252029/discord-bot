@@ -11,11 +11,18 @@ pub async fn help(
 ) -> Result<(), Error> {
     if let Some(cmd_name) = command {
         // Show help for specific command
-        if let Some(cmd) = ctx.framework().options().commands.iter().find(|c| c.name == cmd_name) {
+        if let Some(cmd) = ctx
+            .framework()
+            .options()
+            .commands
+            .iter()
+            .find(|c| c.name == cmd_name)
+        {
             let help_text = cmd.help_text.as_deref().unwrap_or("Žádný popis");
             ctx.say(format!("**/{}**\n{}", cmd.name, help_text)).await?;
         } else {
-            ctx.say(format!("❌ Příkaz `{}` nenalezen", cmd_name)).await?;
+            ctx.say(format!("❌ Příkaz `{}` nenalezen", cmd_name))
+                .await?;
         }
     } else {
         // Show all commands
