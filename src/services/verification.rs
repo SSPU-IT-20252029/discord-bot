@@ -75,11 +75,6 @@ impl VerificationService {
             anyhow::bail!("E-mailová doména není povolená pro tento server");
         }
 
-        // Kontrola, zda už není ověřen
-        if self.storage.is_verified(user_id, guild_id).await {
-            anyhow::bail!("Uživatel je již ověřen");
-        }
-
         // Kontrola existujícího pending
         if self.storage.get_pending(user_id, guild_id).await.is_some() {
             anyhow::bail!("Ověření již probíhá, zkontrolujte e-mail");
