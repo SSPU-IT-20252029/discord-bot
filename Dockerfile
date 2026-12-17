@@ -46,7 +46,9 @@ WORKDIR /app
 
 COPY --from=builder /app/discord-verify-bot /app/discord-verify-bot
 
-RUN mkdir -p /app/data && chown -R botuser:botuser /app
+# Create data dir but don't chown - volume mount will override permissions
+# Host must ensure ./discord-bot-data is writable by UID 1000
+RUN mkdir -p /app/data
 
 USER botuser
 
