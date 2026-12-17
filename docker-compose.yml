@@ -1,0 +1,13 @@
+services:
+  discord-verify-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: discord-verify-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - RUST_LOG=${RUST_LOG:-info}
+    volumes:
+      - ./data:/app/data
