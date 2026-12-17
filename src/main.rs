@@ -81,7 +81,13 @@ async fn main() -> Result<()> {
                             if mci.data.custom_id == "verify_open_modal" {
                                 // Get data from framework user_data
                                 let data = ctx.user_data().await;
-                                if let Err(e) = crate::commands::verify::handle_verify_button(ctx.serenity_context, &mci, data).await {
+                                if let Err(e) = crate::commands::verify::handle_verify_button(
+                                    ctx.serenity_context,
+                                    &mci,
+                                    data,
+                                )
+                                .await
+                                {
                                     error!("Failed to handle verify button: {}", e);
                                 }
                             }

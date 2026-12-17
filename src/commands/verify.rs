@@ -57,7 +57,7 @@ pub async fn verify_embed(ctx: Context<'_>) -> Result<(), Error> {
         .title("📧 Ověření e-mailu")
         .description(
             "Klikni na tlačítko níže pro ověření svého školního e-mailu.\n\
-            Po zadání e-mailu ti přijde 6-místný kód, který zadáš příkazem `/verify_code`."
+            Po zadání e-mailu ti přijde 6-místný kód, který zadáš příkazem `/verify_code`.",
         )
         .color(serenity::Color::BLUE)
         .footer(serenity::CreateEmbedFooter::new("Ověřovací bot"));
@@ -72,8 +72,9 @@ pub async fn verify_embed(ctx: Context<'_>) -> Result<(), Error> {
     ctx.send(
         poise::CreateReply::default()
             .embed(embed)
-            .components(vec![components])
-    ).await?;
+            .components(vec![components]),
+    )
+    .await?;
 
     Ok(())
 }
@@ -141,23 +142,24 @@ pub async fn handle_verify_button(
     data: &Data,
 ) -> Result<(), Error> {
     // Otevři modal pro zadání e-mailu
-    let modal_data = poise::execute_modal_on_component_interaction::<VerifyModal>(
-        ctx,
-        mci.clone(),
-        None,
-        None,
-    ).await?;
+    let modal_data =
+        poise::execute_modal_on_component_interaction::<VerifyModal>(ctx, mci.clone(), None, None)
+            .await?;
 
     if let Some(modal_data) = modal_data {
         let email = modal_data.email.trim().to_lowercase();
 
         // Základní validace e-mailu
         if !email.contains('@') || !email.contains('.') {
-            mci.create_response(ctx, serenity::CreateInteractionResponse::Message(
-                serenity::CreateInteractionResponseMessage::new()
-                    .content("❌ Neplatný formát e-mailu")
-                    .ephemeral(true)
-            )).await?;
+            mci.create_response(
+                ctx,
+                serenity::CreateInteractionResponse::Message(
+                    serenity::CreateInteractionResponseMessage::new()
+                        .content("❌ Neplatný formát e-mailu")
+                        .ephemeral(true),
+                ),
+            )
+            .await?;
             return Ok(());
         }
 
@@ -182,9 +184,11 @@ pub async fn handle_verify_button(
                 ).await?;
             }
             Err(e) => {
-                mci.edit_response(ctx, serenity::EditInteractionResponse::new()
-                    .content(format!("❌ {}", e))
-                ).await?;
+                mci.edit_response(
+                    ctx,
+                    serenity::EditInteractionResponse::new().content(format!("❌ {}", e)),
+                )
+                .await?;
             }
         }
     }
