@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Configure git for SHA-256
+        run: git config --global extensions.objectFormat sha256
+
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
