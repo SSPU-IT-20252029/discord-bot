@@ -48,7 +48,6 @@ async fn main() -> Result<()> {
         verification_service: verification_service.clone(),
     };
 
-    // Vytvoř framework
     let framework = poise::Framework::builder()
         .options(poise::FrameworkOptions {
             commands: all_commands(),
@@ -68,7 +67,6 @@ async fn main() -> Result<()> {
             },
             post_command: |ctx| {
                 Box::pin(async move {
-                    // Force save after each command
                     if let Err(e) = ctx.data().storage.force_save().await {
                         error!("Failed to save data: {}", e);
                     }
@@ -76,21 +74,20 @@ async fn main() -> Result<()> {
             },
             event_handler: |ctx, event| {
                 Box::pin(async move {
-                    if let serenity::FullEvent::InteractionCreate { interaction } = event {
-                        if let serenity::Interaction::Component(mci) = interaction {
-                            if mci.data.custom_id == "verify_open_modal" {
-                                // Get data from framework user_data
-                                let data = ctx.user_data().await;
-                                if let Err(e) = crate::commands::verify::handle_verify_button(
-                                    ctx.serenity_context,
-                                    &mci,
-                                    data,
-                                )
-                                .await
-                                {
-                                    error!("Failed to handle verify button: {}", e);
-                                }
-                            }
+                    if let serenity::FullEvent::InteractionCreate {
+                        interaction: serenity::Interaction::Component(mci),
+                    } = event
+                        && mci.data.custom_id == "verify_open_modal"
+                    {
+                        let data = ctx.user_data().await;
+                        if let Err(e) = crate::commands::verify::handle_verify_button(
+                            ctx.serenity_context,
+                            mci,
+                            data,
+                        )
+                        .await
+                        {
+                            error!("Failed to handle verify button: {}", e);
                         }
                     }
                     Ok(())
@@ -100,7 +97,6 @@ async fn main() -> Result<()> {
         })
         .setup(|ctx, _ready, framework| {
             Box::pin(async move {
-                // Registruj slash commands globálně
                 poise::builtins::register_globally(ctx, &framework.options().commands).await?;
                 Ok(data)
             })
