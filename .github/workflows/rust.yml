@@ -8,16 +8,14 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  GIT_DEFAULT_HASH: sha256
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Configure git for SHA-256
-        run: git config --global extensions.objectFormat sha256
-
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
