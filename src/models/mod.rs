@@ -73,7 +73,6 @@ pub struct VerifiedUser {
 #[derive(Debug, Deserialize)]
 pub struct ResendResponse {
     pub id: Option<String>,
-    pub error: Option<ResendError>,
 }
 
 #[derive(Debug, Deserialize)]
