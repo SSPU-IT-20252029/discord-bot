@@ -53,6 +53,7 @@ pub fn all_commands() -> Vec<poise::Command<crate::Data, Error>> {
         verify::verify(),
         verify::verify_code(),
         verify::verify_cancel(),
+        verify::verify_embed(),
         admin::domain(),
         admin::domain_add(),
         admin::domain_remove(),
