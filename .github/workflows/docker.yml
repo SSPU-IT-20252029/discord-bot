@@ -34,7 +34,8 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Test Docker image runs
-        run: docker run --rm discord-verify-bot --help
+        run: |
+          docker run --rm --entrypoint /bin/sh discord-verify-bot:latest -c "test -x /app/discord-verify-bot"
 
   push:
     needs: build

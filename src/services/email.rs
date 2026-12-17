@@ -114,7 +114,10 @@ impl EmailService {
                 message: response_text.clone(),
                 name: "Unknown".to_string(),
             });
-            error!("Resend error ({}) [{}]: {}", status, error.name, error.message);
+            error!(
+                "Resend error ({}) [{}]: {}",
+                status, error.name, error.message
+            );
             anyhow::bail!("Resend API error [{}]: {}", error.name, error.message);
         }
     }
