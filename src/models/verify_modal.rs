@@ -3,7 +3,7 @@
 #[name = "Ověření e-mailu"]
 pub struct VerifyModal {
     #[name = "E-mailová adresa"]
-    #[placeholder = "it2531@sspu-opava.cz"]
+    #[placeholder = "email@domain.com"]
     #[min_length = 5]
     #[max_length = 100]
     pub email: String,
