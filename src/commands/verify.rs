@@ -1,4 +1,4 @@
-use crate::models::VerifyModal;
+use crate::models::{VerifyCodeModal, VerifyModal};
 use crate::{Context, Data, Error};
 use poise::Modal;
 use poise::serenity_prelude as serenity;
@@ -36,7 +36,7 @@ pub async fn verify(ctx: Context<'_>) -> Result<(), Error> {
         {
             Ok(()) => {
                 ctx.say(format!(
-                    "✅ Ověřovací kód byl odeslán na **{}**. Zadej ho příkazem `/verify_code kód:123456`",
+                    "✅ Ověřovací kód byl odeslán na **{}**. Po doručení ho zadej tlačítkem **Zadej kód**.",
                     email
                 ))
                 .await?;
@@ -52,29 +52,52 @@ pub async fn verify(ctx: Context<'_>) -> Result<(), Error> {
 
 /// Pošli embed s tlačítkem pro ověření (admin command)
 #[poise::command(slash_command, guild_only, required_permissions = "ADMINISTRATOR")]
-pub async fn verify_embed(ctx: Context<'_>) -> Result<(), Error> {
+pub async fn verify_embed(
+    ctx: Context<'_>,
+    #[description = "Kam poslat embed (výchozí: aktuální kanál)"] channel: Option<
+        serenity::GuildChannel,
+    >,
+) -> Result<(), Error> {
     let embed = serenity::CreateEmbed::default()
         .title("📧 Ověření e-mailu")
         .description(
             "Klikni na tlačítko níže pro ověření svého školního e-mailu.\n\
-            Po zadání e-mailu ti přijde 6-místný kód, který zadáš příkazem `/verify_code`.",
+            Po zadání e-mailu ti přijde 6-místný kód. Zadej ho tlačítkem **Zadej kód**.",
         )
         .color(serenity::Color::BLUE)
         .footer(serenity::CreateEmbedFooter::new("Ověřovací bot"));
 
-    let button = serenity::CreateButton::new("verify_open_modal")
+    let verify_button = serenity::CreateButton::new("verify_open_modal")
         .label("Ověřit e-mail")
         .style(serenity::ButtonStyle::Primary)
         .emoji('📧');
 
-    let components = serenity::CreateActionRow::Buttons(vec![button]);
+    let code_button = serenity::CreateButton::new("verify_enter_code")
+        .label("Zadej kód")
+        .style(serenity::ButtonStyle::Secondary)
+        .emoji('🔢');
 
-    ctx.send(
-        poise::CreateReply::default()
-            .embed(embed)
-            .components(vec![components]),
-    )
-    .await?;
+    let components = serenity::CreateActionRow::Buttons(vec![verify_button, code_button]);
+
+    if let Some(channel) = channel {
+        channel
+            .id
+            .send_message(
+                &ctx.serenity_context().http,
+                serenity::CreateMessage::new()
+                    .embed(embed.clone())
+                    .components(vec![components.clone()]),
+            )
+            .await?;
+        ctx.say("✅ Embed byl odeslán do daného kanálu").await?;
+    } else {
+        ctx.send(
+            poise::CreateReply::default()
+                .embed(embed)
+                .components(vec![components]),
+        )
+        .await?;
+    }
 
     Ok(())
 }
@@ -178,7 +201,7 @@ pub async fn handle_verify_button(
             Ok(()) => {
                 mci.edit_response(ctx, serenity::EditInteractionResponse::new()
                     .content(format!(
-                        "✅ Ověřovací kód byl odeslán na **{}**. Zadej ho příkazem `/verify_code kód:123456`",
+                        "✅ Ověřovací kód byl odeslán na **{}**. Po doručení ho zadej tlačítkem **Zadej kód**.",
                         email
                     ))
                 ).await?;
@@ -187,6 +210,91 @@ pub async fn handle_verify_button(
                 mci.edit_response(
                     ctx,
                     serenity::EditInteractionResponse::new().content(format!("❌ {}", e)),
+                )
+                .await?;
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Handler pro tlačítko "Zadej kód" na embedu
+pub async fn handle_verify_code_button(
+    ctx: &serenity::Context,
+    mci: &serenity::ComponentInteraction,
+    data: &Data,
+) -> Result<(), Error> {
+    let modal_data = poise::execute_modal_on_component_interaction::<VerifyCodeModal>(
+        ctx,
+        mci.clone(),
+        None,
+        None,
+    )
+    .await?;
+
+    if let Some(modal_data) = modal_data {
+        let code = modal_data.code.trim();
+        if code.len() != 6 || !code.chars().all(|character| character.is_ascii_digit()) {
+            mci.create_response(
+                ctx,
+                serenity::CreateInteractionResponse::Message(
+                    serenity::CreateInteractionResponseMessage::new()
+                        .content("❌ Zadej platný 6-místný číselný kód.")
+                        .ephemeral(true),
+                ),
+            )
+            .await?;
+            return Ok(());
+        }
+
+        let Some(guild_id) = mci.guild_id else {
+            mci.create_response(
+                ctx,
+                serenity::CreateInteractionResponse::Message(
+                    serenity::CreateInteractionResponseMessage::new()
+                        .content("❌ Tento ověřovací formulář lze použít pouze na serveru.")
+                        .ephemeral(true),
+                ),
+            )
+            .await?;
+            return Ok(());
+        };
+
+        mci.defer_ephemeral(ctx).await?;
+
+        match data
+            .verification_service
+            .verify_code(guild_id.get(), mci.user.id.get(), code)
+            .await
+        {
+            Ok(assigned_roles) if assigned_roles.is_empty() => {
+                mci.edit_response(
+                    ctx,
+                    serenity::EditInteractionResponse::new().content(
+                        "✅ E-mail ověřen, ale nebyly přiřazeny žádné role (žádné pravidlo nepasovalo).",
+                    ),
+                )
+                .await?;
+            }
+            Ok(assigned_roles) => {
+                let role_mentions: Vec<String> = assigned_roles
+                    .iter()
+                    .map(|id| format!("<@&{}>", id))
+                    .collect();
+                mci.edit_response(
+                    ctx,
+                    serenity::EditInteractionResponse::new().content(format!(
+                        "✅ E-mail úspěšně ověřen! Byly ti přiřazeny role: {}",
+                        role_mentions.join(", ")
+                    )),
+                )
+                .await?;
+            }
+            Err(error) => {
+                mci.edit_response(
+                    ctx,
+                    serenity::EditInteractionResponse::new().content(format!("❌ {}", error)),
                 )
                 .await?;
             }

@@ -2,7 +2,9 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+pub mod verify_code_modal;
 pub mod verify_modal;
+pub use verify_code_modal::VerifyCodeModal;
 pub use verify_modal::VerifyModal;
 
 /// Konfigurace pro jeden server (guild)

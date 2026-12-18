@@ -77,17 +77,32 @@ async fn main() -> Result<()> {
                     if let serenity::FullEvent::InteractionCreate {
                         interaction: serenity::Interaction::Component(mci),
                     } = event
-                        && mci.data.custom_id == "verify_open_modal"
+                        && (mci.data.custom_id == "verify_open_modal"
+                            || mci.data.custom_id == "verify_enter_code")
                     {
                         let data = ctx.user_data().await;
-                        if let Err(e) = crate::commands::verify::handle_verify_button(
-                            ctx.serenity_context,
-                            mci,
-                            data,
-                        )
-                        .await
-                        {
-                            error!("Failed to handle verify button: {}", e);
+                        let custom_id = mci.data.custom_id.clone();
+                        let result = match custom_id.as_str() {
+                            "verify_open_modal" => {
+                                crate::commands::verify::handle_verify_button(
+                                    ctx.serenity_context,
+                                    mci,
+                                    data,
+                                )
+                                .await
+                            }
+                            "verify_enter_code" => {
+                                crate::commands::verify::handle_verify_code_button(
+                                    ctx.serenity_context,
+                                    mci,
+                                    data,
+                                )
+                                .await
+                            }
+                            _ => unreachable!(),
+                        };
+                        if let Err(e) = result {
+                            error!("Failed to handle verification button: {}", e);
                         }
                     }
                     Ok(())
