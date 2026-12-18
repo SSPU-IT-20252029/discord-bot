@@ -174,13 +174,11 @@ pub async fn handle_verify_button(
 
         // Základní validace e-mailu
         if !email.contains('@') || !email.contains('.') {
-            mci.create_response(
+            mci.create_followup(
                 ctx,
-                serenity::CreateInteractionResponse::Message(
-                    serenity::CreateInteractionResponseMessage::new()
-                        .content("❌ Neplatný formát e-mailu")
-                        .ephemeral(true),
-                ),
+                serenity::CreateInteractionResponseFollowup::new()
+                    .content("❌ Neplatný formát e-mailu")
+                    .ephemeral(true),
             )
             .await?;
             return Ok(());
@@ -191,25 +189,28 @@ pub async fn handle_verify_button(
 
         let verification_service = data.verification_service.clone();
 
-        // Defer odpověď
-        mci.defer_ephemeral(ctx).await?;
-
         match verification_service
             .start_verification(guild_id, user_id, email.clone())
             .await
         {
             Ok(()) => {
-                mci.edit_response(ctx, serenity::EditInteractionResponse::new()
-                    .content(format!(
+                mci.create_followup(
+                    ctx,
+                    serenity::CreateInteractionResponseFollowup::new()
+                        .content(format!(
                         "✅ Ověřovací kód byl odeslán na **{}**. Po doručení ho zadej tlačítkem **Zadej kód**.",
                         email
-                    ))
-                ).await?;
+                        ))
+                        .ephemeral(true),
+                )
+                .await?;
             }
             Err(e) => {
-                mci.edit_response(
+                mci.create_followup(
                     ctx,
-                    serenity::EditInteractionResponse::new().content(format!("❌ {}", e)),
+                    serenity::CreateInteractionResponseFollowup::new()
+                        .content(format!("❌ {}", e))
+                        .ephemeral(true),
                 )
                 .await?;
             }
@@ -236,32 +237,26 @@ pub async fn handle_verify_code_button(
     if let Some(modal_data) = modal_data {
         let code = modal_data.code.trim();
         if code.len() != 6 || !code.chars().all(|character| character.is_ascii_digit()) {
-            mci.create_response(
+            mci.create_followup(
                 ctx,
-                serenity::CreateInteractionResponse::Message(
-                    serenity::CreateInteractionResponseMessage::new()
-                        .content("❌ Zadej platný 6-místný číselný kód.")
-                        .ephemeral(true),
-                ),
+                serenity::CreateInteractionResponseFollowup::new()
+                    .content("❌ Zadej platný 6-místný číselný kód.")
+                    .ephemeral(true),
             )
             .await?;
             return Ok(());
         }
 
         let Some(guild_id) = mci.guild_id else {
-            mci.create_response(
+            mci.create_followup(
                 ctx,
-                serenity::CreateInteractionResponse::Message(
-                    serenity::CreateInteractionResponseMessage::new()
-                        .content("❌ Tento ověřovací formulář lze použít pouze na serveru.")
-                        .ephemeral(true),
-                ),
+                serenity::CreateInteractionResponseFollowup::new()
+                    .content("❌ Tento ověřovací formulář lze použít pouze na serveru.")
+                    .ephemeral(true),
             )
             .await?;
             return Ok(());
         };
-
-        mci.defer_ephemeral(ctx).await?;
 
         match data
             .verification_service
@@ -269,11 +264,13 @@ pub async fn handle_verify_code_button(
             .await
         {
             Ok(assigned_roles) if assigned_roles.is_empty() => {
-                mci.edit_response(
+                mci.create_followup(
                     ctx,
-                    serenity::EditInteractionResponse::new().content(
+                    serenity::CreateInteractionResponseFollowup::new()
+                        .content(
                         "✅ E-mail ověřen, ale nebyly přiřazeny žádné role (žádné pravidlo nepasovalo).",
-                    ),
+                        )
+                        .ephemeral(true),
                 )
                 .await?;
             }
@@ -282,19 +279,23 @@ pub async fn handle_verify_code_button(
                     .iter()
                     .map(|id| format!("<@&{}>", id))
                     .collect();
-                mci.edit_response(
+                mci.create_followup(
                     ctx,
-                    serenity::EditInteractionResponse::new().content(format!(
-                        "✅ E-mail úspěšně ověřen! Byly ti přiřazeny role: {}",
-                        role_mentions.join(", ")
-                    )),
+                    serenity::CreateInteractionResponseFollowup::new()
+                        .content(format!(
+                            "✅ E-mail úspěšně ověřen! Byly ti přiřazeny role: {}",
+                            role_mentions.join(", ")
+                        ))
+                        .ephemeral(true),
                 )
                 .await?;
             }
             Err(error) => {
-                mci.edit_response(
+                mci.create_followup(
                     ctx,
-                    serenity::EditInteractionResponse::new().content(format!("❌ {}", error)),
+                    serenity::CreateInteractionResponseFollowup::new()
+                        .content(format!("❌ {}", error))
+                        .ephemeral(true),
                 )
                 .await?;
             }
